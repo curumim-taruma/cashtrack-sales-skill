@@ -1,0 +1,17 @@
+From: claudio@tarumarobotica.com
+To: {{EMAIL}}
+Subject: Re: {{ASSUNTO_ANTERIOR}}
+
+Prezado(a) {{NOME}},
+
+Enviei uma mensagem há alguns dias sobre o Cashtrack e queria retomar o contato.
+
+Sei que a rotina de quem gerencia um negócio é corrida. Por isso mesmo o Cashtrack existe: para que o controle financeiro não dependa de horas dedicadas a planilhas.
+
+Se tiver 5 minutos, vale conferir o teste gratuito: https://cashtrack.com.br
+
+Qualquer dúvida, estou à disposição.
+
+Atenciosamente,
+Claudio
+Tarumã Robótica

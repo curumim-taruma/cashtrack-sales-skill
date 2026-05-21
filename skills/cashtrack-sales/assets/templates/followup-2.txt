@@ -1,0 +1,17 @@
+From: claudio@tarumarobotica.com
+To: {{EMAIL}}
+Subject: Último contato — Cashtrack para {{EMPRESA}}
+
+Prezado(a) {{NOME}},
+
+Esta será minha última mensagem para não tomar mais do seu tempo.
+
+Caso o momento não seja o ideal agora, fica o convite: quando o controle financeiro virar prioridade, o Cashtrack estará lá — 5 dias grátis, sem cartão, sem compromisso.
+
+https://cashtrack.com.br
+
+Bons negócios!
+
+Atenciosamente,
+Claudio
+Tarumã Robótica

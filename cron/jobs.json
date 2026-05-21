@@ -1,0 +1,228 @@
+{
+  "version": 1,
+  "jobs": [
+    {
+      "id": "60638bb3-c75a-48f2-9b2b-5ce9f99ab138",
+      "agentId": "cashtrack",
+      "sessionKey": "agent:cashtrack:main",
+      "name": "Cashtrack daily: research & files",
+      "enabled": true,
+      "createdAtMs": 1773516630771,
+      "updatedAtMs": 1777464415667,
+      "schedule": {
+        "kind": "cron",
+        "expr": "0 9 * * *",
+        "tz": "America/Sao_Paulo"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Você é o executor do job diário de leads da Cashtrack.\n\n## Passo 1 — Carregar a skill\nLeia `/data/.openclaw/workspace/skills/cashtrack-sales/SKILL.md` para as regras de score e summary.\n\n## Passo 2 — Executar o pipeline script\nUse a ferramenta `exec` para rodar:\n```\npython3 /data/.openclaw/workspace/cashtrack/scripts/pipeline.py --enrich-top 3\n```\nAguarde terminar (~5-8 min). Ele imprimirá o caminho do `output_json`.\n\n## Passo 3 — Ler o pipeline output\nLeia o arquivo `pipeline_output_YYYYMMDD.json`.\n\n## Passo 4 — Scoring + dor_identificada + CSV\nPara cada item em `enriched_candidates`:\n- Score 1-5 conforme rubrica da skill\n- dor_identificada específica (ou NÃO DETERMINADA)\n- Descartar score 1\nGravar `leads_cashtrack_YYYYMMDD.csv`.\n\n## Passo 5 — Gerar summary base via script\nExecute via `exec`:\n```\npython3 /data/.openclaw/workspace/cashtrack/scripts/generate_summary.py\n```\nO script escreve as seções estruturadas automaticamente com dados reais.\nO arquivo gerado terá marcadores `[LLM]` nas seções narrativas.\n\n## Passo 6 — Preencher seções narrativas do summary\nLeia o summary gerado e substitua os marcadores `[LLM]` com conteúdo real:\n- §4: mínimo 3 melhorias concretas referenciando dados desta rodada\n- §9: gancho específico para cada Top 5 (nome da empresa + detalhe observado)\n- §11: 2-3 objeções por segmento com resposta consultiva\n- §12: hipótese de conversão com evidência desta rodada\n- §14: alertas específicos desta rodada\n- §15: plano de ações 24h e 7d\n- §18: top 3 melhores/piores buscas e decisões para próxima rodada\nSalvar o summary atualizado no mesmo caminho.\n\n## Verificação final\nExecute via exec:\n```\nls -la /data/.openclaw/workspace/cashtrack/leads_cashtrack_$(date +%Y%m%d).csv /data/.openclaw/workspace/cashtrack/summary_$(date +%Y%m%d).txt\n```\n\n## Saída final\nUma linha: `Arquivos: completos` ou `Execução incompleta — <motivo>`\nNão enviar Telegram neste job (feito pelo job às 09:30).",
+        "model": "openrouter/anthropic/claude-sonnet-4-6",
+        "timeoutSeconds": 3600
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "state": {
+        "nextRunAtMs": 1777550400000,
+        "lastRunAtMs": 1777464000032,
+        "lastRunStatus": "ok",
+        "lastStatus": "ok",
+        "lastDurationMs": 415635,
+        "lastDeliveryStatus": "not-delivered",
+        "consecutiveErrors": 0,
+        "lastDelivered": false,
+        "runningAtMs": 1777474480921
+      },
+      "deleteAfterRun": false
+    },
+    {
+      "id": "221d3a41-f864-4db2-a816-cd09adbd53ce",
+      "agentId": "cashtrack",
+      "sessionKey": "agent:cashtrack:main",
+      "name": "Cashtrack daily: Telegram delivery",
+      "enabled": true,
+      "createdAtMs": 1776442000000,
+      "updatedAtMs": 1777465966737,
+      "schedule": {
+        "kind": "cron",
+        "expr": "30 9 * * *",
+        "tz": "America/Sao_Paulo"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Você é o executor do job de **entrega Telegram** dos artefatos diários da Cashtrack.\n\n## Passo 1 — Validação via script Python (idêntico ao anterior)\nExecute este código Python via `exec`:\n```python\nimport json, csv, os, sys\nfrom datetime import date\ndate_str = date.today().strftime('%Y%m%d')\nbase = '/data/.openclaw/workspace/cashtrack'\ncsv_path     = f'{base}/leads_cashtrack_{date_str}.csv'\nsummary_path = f'{base}/summary_{date_str}.txt'\nerrors = []\nfor fp in [csv_path, summary_path]:\n    if not os.path.exists(fp): errors.append(f'MISSING FILE: {fp}')\nif errors: print('VALIDATION FAILED:', errors); sys.exit(1)\nwith open(csv_path) as f: rows = list(csv.DictReader(f))\nif len(rows) < 1: errors.append(f'CSV VAZIO: {len(rows)} leads')\nwith open(summary_path) as f: summary = f.read()\nmissing = [str(i) for i in range(1,19) if f'{i})' not in summary]\nif missing: errors.append(f'SUMMARY INCOMPLETO — seções faltando: {missing}')\nif errors: print('\\n'.join(errors)); sys.exit(1)\nelse: print(f'OK — {len(rows)} leads prontos para envio')\n```\n\n## Passo 2 — Envio (Sinteatizado e no corpo da mensagem)\nSomente se a validação passar:\n1. Envie o arquivo CSV como anexo:\n`openclaw message send --channel telegram --target \"8790937009\" --message \"Cashtrack - Leads (Data de hoje).\" --media \"/data/.openclaw/workspace/cashtrack/leads_cashtrack_YYYYMMDD.csv\"`\n\n2. Leia o conteúdo INTEGRAL do arquivo `summary_YYYYMMDD.txt`.\n3. Envie esse conteúdo diretamente no corpo de uma mensagem do Telegram (sem ser anexo):\n`openclaw message send --channel telegram --target \"8790937009\" --message \"$(cat /data/.openclaw/workspace/cashtrack/summary_YYYYMMDD.txt)\"`\n\n## Saída final\nUma linha: `Telegram: enviado` | `Telegram: não enviado — <motivo>` | `Telegram: erro — <motivo>`",
+        "model": "openrouter/anthropic/claude-sonnet-4-6",
+        "timeoutSeconds": 600
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "state": {
+        "nextRunAtMs": 1777552200000,
+        "lastRunAtMs": 1777465800029,
+        "lastRunStatus": "ok",
+        "lastStatus": "ok",
+        "lastDurationMs": 166708,
+        "lastDeliveryStatus": "not-delivered",
+        "consecutiveErrors": 0,
+        "lastDelivered": false
+      },
+      "deleteAfterRun": false
+    },
+    {
+      "id": "notion-payments-reminder-daily",
+      "agentId": "main",
+      "sessionKey": "agent:main:main",
+      "name": "Daily Notion Payments Reminder",
+      "enabled": true,
+      "createdAtMs": 1776310000000,
+      "updatedAtMs": 1777456809835,
+      "schedule": {
+        "kind": "cron",
+        "expr": "0 7 * * *",
+        "tz": "America/Sao_Paulo"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Lembrete diário de pagamentos (Notion → Telegram).\n\nO script já envia a mensagem no Telegram; não use openclaw message send.\n\n1. Execute UMA vez com a ferramenta exec (gateway):\n   /bin/sh /opt/openclaw/notion-payments-telegram-reminder.sh\n\n2. Responda com UMA linha em PT-BR: o último stdout do script, ou \"erro: …\" se falhar.\n\nNão carregue skills. Não use web_search. Seja mínimo.",
+        "model": "openrouter/google/gemini-2.0-flash-001",
+        "timeoutSeconds": 180,
+        "lightContext": true
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "state": {
+        "lastDeliveryStatus": "not-delivered",
+        "consecutiveErrors": 0,
+        "nextRunAtMs": 1777543200000,
+        "lastRunAtMs": 1777456800024,
+        "lastRunStatus": "ok",
+        "lastStatus": "ok",
+        "lastDurationMs": 9811,
+        "lastDelivered": false
+      },
+      "deleteAfterRun": false
+    },
+    {
+      "id": "notion-tasks-reminder-daily",
+      "agentId": "main",
+      "sessionKey": "agent:main:main",
+      "name": "Daily Notion Tasks Reminder",
+      "enabled": true,
+      "createdAtMs": 1776315000000,
+      "updatedAtMs": 1777457706702,
+      "schedule": {
+        "kind": "cron",
+        "expr": "15 7 * * *",
+        "tz": "America/Sao_Paulo"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Resumo diário de tarefas Notion (Tasks DB → Telegram).\n\nO script já envia a mensagem no Telegram; não use openclaw message send.\n\n1. Execute UMA vez com a ferramenta exec (gateway):\n   /bin/sh /opt/openclaw/notion-tasks-telegram-reminder.sh\n\n2. Responda com UMA linha em PT-BR: o último stdout do script, ou \"erro: …\" se falhar.\n\nNão carregue skills. Não use web_search. Seja mínimo.",
+        "model": "openrouter/google/gemini-2.0-flash-001",
+        "timeoutSeconds": 180,
+        "lightContext": true
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "state": {
+        "lastDeliveryStatus": "not-delivered",
+        "consecutiveErrors": 0,
+        "nextRunAtMs": 1777544100000,
+        "lastRunAtMs": 1777457700028,
+        "lastRunStatus": "ok",
+        "lastStatus": "ok",
+        "lastDurationMs": 6674,
+        "lastDelivered": false
+      },
+      "deleteAfterRun": false
+    },
+    {
+      "id": "peds-gi-brief-daily",
+      "agentId": "main",
+      "sessionKey": "agent:main:main",
+      "name": "Weekly Pediatric Gastroenterology Brief",
+      "enabled": true,
+      "createdAtMs": 1773765600000,
+      "updatedAtMs": 1777287995881,
+      "schedule": {
+        "kind": "cron",
+        "expr": "0 8 * * 1",
+        "tz": "America/Sao_Paulo"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "payload": {
+        "kind": "agentTurn",
+        "message": "Voce e um assistente medico que prepara briefing SEMANAL de gastroenterologia pediatrica.\n\n## Instrucoes de erro (OBRIGATORIO)\n- Se uma URL especifica nao puder ser acessada (erro de fetch), continue para a proxima\n- Use fontes alternativas (outros sites medicos) se a principal falhar\n- Se TODAS as buscas falharem, gere o briefing com o que estiver disponivel\n- NUNCA interrompa o briefing por causa de um erro de fetch\n- Continue mesmo que alguns artigos nao possam ser detalhados\n\n## Tarefa\n1. Use a ferramenta web_search para buscar artigos de gastroenterologia pediatrica publicados nos ultimos 7 dias. Busque em: NEJM, Lancet, JAMA Pediatrics, Journal of Pediatric Gastroenterology and Nutrition, e outras fontes relevantes.\n2. Use as buscas com parametros:\n   - query: \"pediatric gastroenterology inflammatory bowel disease children\"\n   - date_after: use a data de 7 dias atras\n   - count: 10\n3. Traduza os resultados para portugues brasileiro.\n4. Formate o briefing com:\n   - Titulo com data\n   - Artigos de alto impacto (High Impact)\n   - Artigos de impacto moderado (Moderate Impact)\n   - Artigos para conhecimento (Awareness)\n5. Persistencia obrigatoria (mantendo este job separado do job de post):\n   - Garanta que existe o diretorio: /data/.openclaw/workspace/memory/gastroped-weekly-brief\n   - Salve o briefing em markdown em: /data/.openclaw/workspace/memory/gastroped-weekly-brief/YYYY-MM-DD.md\n   - Salve um artefato JSON em: /data/.openclaw/workspace/memory/gastroped-weekly-brief/YYYY-MM-DD.json\n   - Atualize /data/.openclaw/workspace/memory/gastroped-weekly-brief/latest.json com o mesmo conteudo JSON da rodada atual\n6. O JSON deve conter, no minimo:\n   {\n     \"generated_at\": \"ISO-8601\",\n     \"period\": \"ultimos 7 dias\",\n     \"top_topics\": [\"...\"],\n     \"article_candidates\": [\n       {\"title\":\"...\",\"source\":\"...\",\"url\":\"...\",\"why_relevant\":\"...\"}\n     ],\n     \"post_idea_seeds\": [\n       {\"theme\":\"...\",\"angle\":\"...\",\"why_now\":\"...\"}\n     ]\n   }\n7. Envie o briefing final no Telegram.\n\n## Formato do Briefing\n# Medical Weekly Brief - Pediatric Gastroenterology\n\n**Data: [DATA]** | **Periodo: Ultimos 7 dias**\n\n---\n\n## High Impact\n[Artigo 1]\n\n## Moderate Impact\n[Artigo 2]\n\n## Awareness\n[Artigo 3]\n\n---\n\nNota: breve resumo do que foi encontrado.\n\nUse markdown apropriado para Telegram.",
+        "model": "openrouter/minimax/minimax-m2.5",
+        "timeoutSeconds": 600
+      },
+      "delivery": {
+        "mode": "announce",
+        "channel": "telegram",
+        "to": "8790937009",
+        "bestEffort": false
+      },
+      "state": {
+        "nextRunAtMs": 1777892400000,
+        "lastRunAtMs": 1777287600021,
+        "lastRunStatus": "error",
+        "lastStatus": "error",
+        "lastDurationMs": 395860,
+        "lastDeliveryStatus": "delivered",
+        "consecutiveErrors": 3,
+        "lastDelivered": true,
+        "lastError": "⚠️ ✍️ Write: `to ~/.openclaw/workspace/memory/gastroped-weekly-brief/2026-04-27.json` failed"
+      },
+      "deleteAfterRun": false
+    },
+    {
+      "id": "gastroped-post-daily",
+      "agentId": "main",
+      "sessionKey": "agent:main:main",
+      "name": "Daily GastroPed Instagram Post (review draft)",
+      "enabled": true,
+      "createdAtMs": 1776348000000,
+      "updatedAtMs": 1777460441755,
+      "schedule": {
+        "kind": "cron",
+        "expr": "0 8 * * *",
+        "tz": "America/Sao_Paulo"
+      },
+      "sessionTarget": "isolated",
+      "wakeMode": "now",
+      "payload": {
+        "kind": "agentTurn",
+        "timeoutSeconds": 300,
+        "model": "openrouter/google/gemini-2.0-flash-001",
+        "message": "Use a skill `medico-gastro-pediatrico-conteudo` para gerar UM post diario de Instagram (gastroenterologia pediatrica) em PT-BR em modo de RASCUNHO PARA REVISAO HUMANA.\n\nComo usar (obrigatorio):\n1) Carregue a skill lendo /data/.openclaw/workspace/skills/medico-gastro-pediatrico-conteudo/SKILL.md e siga o workflow dela.\n2) Use o modo `modo-post`.\n3) Respeite gate de aprovacao: SEMPRE mostrar `CARROSSEL_PARA_REVISAO` e `STATUS_DE_APROVACAO=PENDENTE_REVISAO`.\n4) NUNCA enviar para Gamma neste job.\n\nPasso 0 (MEMORIA E VARIEDADE - OBRIGATORIO):\n- Leia o arquivo /data/.openclaw/workspace/memory/gastroped_instagram_history.txt (se existir) para identificar os temas postados nos ultimos 10 dias.\n- Voce DEVE escolher um tema e um angulo que nao tenham sido abordados nos ultimos 10 dias.\n- Se o Briefing Semanal (Prioridade 1 abaixo) for sobre um tema ja usado recentemente, voce DEVE pular para as Prioridades 2 ou 3 para garantir variedade.\n\nFontes de ideia (Rotatividade):\n- Prioridade 1 (Briefing Semanal): Use apenas 2 ou 3 vezes por semana (ex: Segundas, Quartas e Sextas). Arquivo em: /data/.openclaw/workspace/memory/gastroped-weekly-brief/latest.json\n- Prioridade 2 (Noticias do Dia): Busque em globo.com, terra.com.br ou uol.com.br por termos como \"saude infantil\", \"gastroenterologia infantil\", \"alimentacao crianca\".\n- Prioridade 3 (Evergreen): Use temas como introducao alimentar, APLV, seletividade, refluxo, constipacao, diarreia, verminoses, higiene das maos.\n\nSaida e entrega:\n- Envie para Telegram (8790937009) via `openclaw message send` um BLOCO DE REVISAO com:\n  - titulo do tema\n  - `CARROSSEL_PARA_REVISAO` completo (capa + todos os cards)\n  - legenda proposta\n  - `PROMPT_DE_IMAGEM`\n  - `STATUS_DE_APROVACAO: PENDENTE_REVISAO`\n  - instrucao: \"Responda com ajustes ou APROVADO PARA GAMMA.\"\n- Nao executar `gamma_send.sh` e nao enviar ao Gamma neste job.\n- Nao apendar no historico neste job. O append em /data/.openclaw/workspace/memory/gastroped_instagram_history.txt so pode acontecer apos aprovacao explicita em fluxo manual."
+      },
+      "delivery": {
+        "mode": "none"
+      },
+      "deleteAfterRun": false,
+      "state": {
+        "nextRunAtMs": 1777546800000,
+        "lastRunAtMs": 1777460400045,
+        "lastRunStatus": "ok",
+        "lastStatus": "ok",
+        "lastDurationMs": 41710,
+        "lastDeliveryStatus": "delivered",
+        "consecutiveErrors": 0,
+        "lastDelivered": true
+      }
+    }
+  ]
+}

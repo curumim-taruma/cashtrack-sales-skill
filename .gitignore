@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+*.log
+.DS_Store
+.env
+.env.*
+
+# Runtime outputs (live workspace only)
+leads_cashtrack_*.csv
+pipeline_output_*.json
+discovery_candidates_*.jsonl
+context_news_*.json
+summary_*.txt
+scoring_brief_*.json
+search_rotation_state.json
+search_performance_history.jsonl

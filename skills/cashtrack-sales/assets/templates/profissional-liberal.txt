@@ -1,0 +1,15 @@
+From: claudio@tarumarobotica.com
+To: {{EMAIL}}
+Subject: {{EMPRESA}} — Gestão financeira para quem não tem tempo a perder
+
+Prezado(a) {{NOME}},
+
+Profissionais liberais geralmente dominam sua área técnica com excelência — mas o controle financeiro do consultório ou escritório acaba ficando em segundo plano, entre planilhas e extratos bancários.
+
+O Cashtrack organiza tudo automaticamente: importa seu extrato bancário, categoriza receitas e despesas, e mostra em tempo real se seu negócio está saudável financeiramente — sem "contabilês".
+
+5 dias de teste gratuito, sem cartão de crédito: https://cashtrack.com.br
+
+Atenciosamente,
+Claudio
+Tarumã Robótica

@@ -1,0 +1,15 @@
+From: claudio@tarumarobotica.com
+To: {{EMAIL}}
+Subject: {{EMPRESA}} — Controle financeiro simples para o seu negócio
+
+Prezado(a) {{NOME}},
+
+Gerir as finanças de um comércio exige atenção constante: contas a pagar, fornecedores, fluxo de caixa, sazonalidade. Sem uma visão clara, fica difícil saber se o negócio está realmente dando lucro.
+
+O Cashtrack foi desenvolvido para empreendedores como você: registre entradas e saídas, visualize seu fluxo de caixa em tempo real, receba alertas de vencimentos e gere relatórios sem precisar de um contador ao lado.
+
+Parceiro oficial do Sebrae Conecta. Teste 5 dias grátis, sem cartão: https://cashtrack.com.br
+
+Atenciosamente,
+Claudio
+Tarumã Robótica
